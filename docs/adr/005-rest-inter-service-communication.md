@@ -6,25 +6,18 @@ Accepted
 
 ## Context
 
-Microservices need to communicate with each other. We must choose a
-communication protocol that balances simplicity, debuggability, and
-operational requirements.
+Microservices need to communicate with each other. We must choose a communication protocol that balances simplicity, debuggability, and operational requirements.
 
 ## Decision
 
-Services will communicate via synchronous REST/HTTP calls through the
-API Gateway.
+Services will communicate via synchronous REST/HTTP calls through the API Gateway.
 
 ## Rationale
 
-1. **Simplicity**: REST is the most widely understood protocol. No additional
-   infrastructure needed.
-2. **Debuggability**: HTTP requests can be inspected with curl, browser dev
-   tools, or any HTTP client.
-3. **No new infrastructure**: No message broker or gRPC proxy required for
-   development.
-4. **Gradual evolution**: When async patterns are needed later, the gateway
-   can fan out to a message queue without changing the public API.
+1. **Simplicity**: REST is the most widely understood protocol. No additional infrastructure needed.
+2. **Debuggability**: HTTP requests can be inspected with curl, browser dev tools, or any HTTP client.
+3. **No new infrastructure**: No message broker or gRPC proxy required for development.
+4. **Gradual evolution**: When async patterns are needed later, the gateway can fan out to a message queue without changing the public API.
 
 ## Consequences
 
@@ -42,6 +35,4 @@ API Gateway.
 
 ## Migration Path
 
-When event-driven patterns are needed (e.g., document create triggers a
-webhook), we can introduce RabbitMQ or Redis Streams behind the gateway
-without changing the client-facing API.
+When event-driven patterns are needed (e.g., document create triggers a webhook), we can introduce RabbitMQ or Redis Streams behind the gateway without changing the client-facing API.

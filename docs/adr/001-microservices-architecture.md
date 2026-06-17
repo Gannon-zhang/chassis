@@ -6,28 +6,19 @@ Accepted
 
 ## Context
 
-The my-baas platform needs to provide multiple independent backend capabilities
-(database, authentication, file storage, serverless functions, etc.).
-Each capability has different scaling characteristics, development velocity,
-and operational requirements.
+The my-baas platform needs to provide multiple independent backend capabilities(database, authentication, file storage, serverless functions, etc.). Each capability has different scaling characteristics, development velocity, and operational requirements.
 
 ## Decision
 
-We will decompose the platform into microservices, each owning a complete
-business capability. Services communicate via synchronous REST/HTTP calls
-through an API Gateway.
+We will decompose the platform into microservices, each owning a complete business capability. Services communicate via synchronous REST/HTTP calls through an API Gateway.
 
 ## Rationale
 
-1. **Independent deployability**: Each service can be deployed, scaled, and
-   updated independently.
-2. **Technology isolation**: Services can use the most appropriate database
-   and tools for their domain.
-3. **Development velocity**: Multiple services can be developed in parallel
-   without coordination.
+1. **Independent deployability**: Each service can be deployed, scaled, and updated independently.
+2. **Technology isolation**: Services can use the most appropriate database and tools for their domain.
+3. **Development velocity**: Multiple services can be developed in parallel without coordination.
 4. **Fault isolation**: A failure in one service does not cascade to others.
-5. **Testability**: Each service can be tested in isolation with its own
-   test suite.
+5. **Testability**: Each service can be tested in isolation with its own test suite.
 
 ## Consequences
 
@@ -46,11 +37,6 @@ through an API Gateway.
 
 ## Alternatives Considered
 
-1. **Monolith**: Simpler initially but would become a deployment bottleneck
-   as capabilities multiply. Rejected because we know from the start that
-   we will have many capabilities.
-2. **Modular monolith**: Better than a pure monolith but still limits
-   independent scaling and deployment.
-3. **Serverless (Lambda/functions)**: Good for some capabilities but adds
-   cold-start latency and vendor lock-in for a platform that aims to be
-   infrastructure-agnostic.
+1. **Monolith**: Simpler initially but would become a deployment bottleneck as capabilities multiply. Rejected because we know from the start that we will have many capabilities.
+2. **Modular monolith**: Better than a pure monolith but still limits independent scaling and deployment.
+3. **Serverless (Lambda/functions)**: Good for some capabilities but adds cold-start latency and vendor lock-in for a platform that aims to be infrastructure-agnostic.

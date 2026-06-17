@@ -27,8 +27,7 @@ A microservices-based Backend-as-a-Service platform.
       └───────────┘      └───────────┘      └───────────┘
 ```
 
-Each box is independently deployable. Services share NO databases.
-All code is in a single monorepo.
+Each box is independently deployable. Services share NO databases. All code is in a single monorepo.
 
 ## Services
 

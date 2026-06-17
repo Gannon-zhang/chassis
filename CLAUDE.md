@@ -11,32 +11,72 @@ and testable.
 by AI (Claude Code) under human supervision. Human effort goes into defining
 requirements, reviewing plans, and verifying correctness.
 
-## Hard Rules (Must Never Be Violated)
+## Development Methodology: SDD + DDD + TDD
 
-### Rule 1: Test-Driven Development is THE LAW
+This project follows a three-layered development methodology:
 
-- Write the test BEFORE you write the implementation.
-- RED phase: the test must fail with a clear error.
-- GREEN phase: write the minimum code to pass.
-- REFACTOR phase: improve while tests stay green.
+### Layer 1: SDD (Spec-Driven Development)
+
+- Every capability begins with a **spec** written in OpenSpec format.
+- Specs live in `docs/specs/` and define the WHAT before any HOW.
+- A spec includes: user stories, API contracts, data models, error scenarios,
+  acceptance criteria.
+- No code is written until the spec is reviewed and approved.
+- Specs are the source of truth. If code disagrees with spec, the spec wins.
+
+### Layer 2: DDD (Domain-Driven Design)
+
+- Code is organized around the domain model defined in CONTEXT.md.
+- Ubiquitous language: use the exact terms from CONTEXT.md in code
+  (Tenant, Application, Collection, Document — never synonyms).
+- Each microservice owns a bounded context.
+- Domain logic lives in a `domain/` package within each service, separate
+  from infrastructure (routes, storage, config).
+- Aggregate roots, entities, and value objects are explicit in the code
+  structure.
+
+### Layer 3: TDD (Test-Driven Development)
+
+- RED: write a failing test that expresses the spec's acceptance criteria.
+- GREEN: write the minimum code to pass.
+- REFACTOR: improve design while tests stay green.
 - NEVER commit code without a corresponding test.
 - NEVER mark a test as skipped or commented out without approval.
+
+## Hard Rules (Must Never Be Violated)
+
+### Rule 1: Spec First, Then Test, Then Code
+
+- Write the OpenSpec spec → get approval.
+- Write the test (RED) → verify it fails.
+- Write the implementation (GREEN) → verify it passes.
+- Refactor → verify tests still pass.
+- This order is absolute. Never skip ahead.
 
 ### Rule 2: Plan Before Code
 
 - Every feature, no matter how small, requires a written plan.
-- A plan includes: files to change, test strategy, data model, API contract.
+- A plan references the spec, and includes: files to change, test strategy,
+  data model, API contract.
 - Present the plan to the user. Wait for explicit approval.
 - NEVER write implementation code before the plan is approved.
-- Small refactors (rename, extract method) do not require a plan, but
-  the rename must still be validated by existing tests.
 
-### Rule 3: No Unreviewed Changes
+### Rule 3: Absolute Strong Typing
 
-- ALL changes must be presented for review after implementation.
-- The user must explicitly approve before a commit is made (unless the
-  user has pre-approved the entire feature).
-- CLAUDE.md and CONTEXT.md changes require EXPLICIT approval.
+- **Every variable, parameter, return type, and attribute MUST have an
+  explicit type annotation.** No exceptions.
+- `pyright` runs in **strict** mode. All strict diagnostics are errors.
+- `Any` is FORBIDDEN unless the value is genuinely, provably dynamic at
+  runtime (e.g., deserialized user JSON whose shape is unknown).
+  Even then, prefer `JsonValue = dict[str, JsonValue] | list[JsonValue] | str | int | float | bool | None`.
+- Use `TypeVar`, `Protocol`, `Generic`, `Union`, `Literal`, `TypedDict`,
+  `NamedTuple` — whatever expresses the type precisely.
+- No `# type: ignore` without a comment explaining why and approval.
+- `dict` without type args is forbidden — write `dict[str, int]`.
+- `list` without type args is forbidden — write `list[str]`.
+- `Optional[x]` is forbidden — use `x | None`.
+- All dataclasses, Pydantic models, and functions must have `-> ReturnType`.
+- `__init__` return annotation is the only permitted omission.
 
 ### Rule 4: Service Boundaries Are Sacred
 
@@ -51,12 +91,26 @@ requirements, reviewing plans, and verifying correctness.
 ### Python
 
 - Python 3.12+ (match statements, type parameter syntax, etc.)
-- Type hints on ALL function signatures and public methods.
+- Type hints on **every** variable, parameter, return type, and attribute.
+  No inferred types — be explicit.
 - Async functions for ALL I/O-bound operations.
-- No `Any` where a concrete type exists. Prefer `TypeVar`, `Protocol`, or
-  `Generic` over `Any`.
-- Prefer `|` union syntax over `Optional[]`.
+- Prefer `|` union syntax over `Union[]`.
 - Use `Self` return type for class methods returning `self`.
+- Use `Final` for constants that should not be reassigned.
+- Use `TypeGuard` for user-defined type narrowing.
+
+### Domain-Driven Design Conventions
+
+- Each service has a `domain/` package containing:
+  - `entities.py` — aggregate roots with identity
+  - `value_objects.py` — immutable values without identity
+  - `repositories.py` — abstract interfaces for persistence
+  - `services.py` — domain services for cross-entity logic
+- Infrastructure layer (`routes/`, `storage/`, `config/`) depends on domain,
+  never the reverse.
+- Use the ubiquitous language from CONTEXT.md in all identifiers.
+  If CONTEXT.md says "Collection", the class is `Collection`, not `Table`
+  or `Schema`.
 
 ### Naming
 
@@ -66,6 +120,8 @@ requirements, reviewing plans, and verifying correctness.
 - **Constants**: `UPPER_SNAKE_CASE`
 - **Private members**: `_leading_underscore`
 - **Pydantic models**: `PascalCase`, suffix with `Model` or `Request`/`Response`
+- **Domain entities**: `PascalCase`, no suffix (e.g., `Collection`, `Document`)
+- **Value objects**: `PascalCase`, no suffix (e.g., `TenantId`, `CollectionName`)
 - **FastAPI route files**: plural nouns (`collections.py`, `documents.py`)
 - **Test files**: `test_<module>.py`
 - **Test functions**: `test_<behavior>_<condition>` or `test_<given>_<when>_<then>`
@@ -75,7 +131,7 @@ requirements, reviewing plans, and verifying correctness.
 - **Formatter**: `ruff format` (line length 100)
 - **Linter**: `ruff check` with all default rules
 - **Import sorting**: `ruff check --select I`
-- **Type checker**: `pyright` (strict mode for services, standard for tests)
+- **Type checker**: `pyright` **strict mode** — all strict diagnostics are errors.
 - All linting and type checking must pass before commit.
 
 ### Architecture
@@ -100,7 +156,7 @@ requirements, reviewing plans, and verifying correctness.
 - **Fixtures**: Use `conftest.py` for shared fixtures. Prefer `factory` pattern
   over `conftest` for test data creation.
 - **Mocking**: Mock at the I/O boundary (storage interface, HTTP client).
-  Never mock internal functions.
+  Never mock internal functions or domain objects.
 - **Determinism**: No tests depend on network availability. External services
   are always mocked.
 - **Coverage target**: Minimum 90% line coverage for services.
@@ -114,47 +170,78 @@ requirements, reviewing plans, and verifying correctness.
 - Dependencies must be pinned to minor versions (e.g., `fastapi>=0.115.0,<0.116`).
 - Minimize dependencies. Before adding one, ask: can we do this with stdlib?
 
+## Spec System (OpenSpec)
+
+Specs are the project's single source of truth. They live in `docs/specs/`.
+
+### Spec Lifecycle
+
+1. **Draft**: Spec is written and under review.
+2. **Approved**: Spec is reviewed and approved.
+3. **Implemented**: All acceptance criteria have passing tests.
+4. **Archived**: Spec is superseded by a newer version.
+
+### Spec Structure
+
+```
+docs/specs/
+├── index.md              # Spec index with status table
+├── template.md           # Spec template
+├── database-service/     # Specs for database service capability
+│   ├── v1-collections.md
+│   ├── v1-documents.md
+│   └── v1-query.md
+└── gateway/              # Specs for gateway capability
+    └── v1-routing.md
+```
+
 ## Workflow
 
 ### Proposing a Change
 
-1. Read the relevant context (CONTEXT.md, ADRs, existing code).
-2. Design the plan with test strategy, data model, and API contract.
+1. Read the relevant context (specs, CONTEXT.md, ADRs, existing code).
+2. Design the plan with test strategy, domain model, and API contract.
 3. Present the plan to the user: "I propose..."
 4. Wait for approval (or feedback).
 
 ### Implementing a Change
 
-1. Create test files (RED: watch them fail).
-2. Implement the minimum production code (GREEN: watch them pass).
-3. Refactor while keeping tests green.
-4. Run the full test suite.
-5. Run linting and type checks.
-6. Present results for review.
+1. Ensure the spec is approved.
+2. Create test files (RED: watch them fail).
+3. Implement the minimum production code (GREEN: watch them pass).
+4. Refactor while keeping tests green.
+5. Run the full test suite.
+6. Run linting, strict type checking, and format check.
+7. Present results for review.
 
 ### Committing
 
 1. All tests pass.
 2. Linting passes.
-3. Type checking passes.
+3. Strict type checking passes (pyright with strict mode).
 4. User has reviewed and approved.
-5. Use conventional commits format: `type(scope): description`
-   Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`
+5. Use conventional commits format in English:
+   `type(scope): description`
+   Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `spec`
 
 ## Anti-Patterns (Forbidden Actions)
 
+- NO implementation before spec approval.
 - NO implementation before tests.
 - NO cross-service imports.
 - NO shared databases between services.
 - NO committing failing tests.
-- NO skipping type hints.
-- NO `Any` where concrete types exist.
+- NO missing or omitted type annotations — every line is typed.
+- NO `Any` without a comment justifying why it's unavoidable.
+- NO `# type: ignore` without explanation and approval.
+- NO untyped `dict`, `list`, `set`, `tuple` — always provide type args.
+- NO `Optional[x]` — use `x | None`.
 - NO wildcard imports (`from x import *`).
 - NO bare `except:` clauses.
 - NO `print()` for logging (use `structlog` or `logging`).
 - NO mutable default arguments.
 - NO commented-out code.
-- NO TODO/FIXME without an associated plan.
+- NO TODO/FIXME without an associated plan or issue.
 - NO modification of CLAUDE.md or CONTEXT.md without explicit user approval.
 - NO adding dependencies without justification in the plan.
 - NO committing to main branch directly (branch + PR flow).

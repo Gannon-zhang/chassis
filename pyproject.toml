@@ -26,7 +26,20 @@ select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "ARG", "RET"]
 "tests/*" = ["ARG001", "S101"]
 
 [tool.pyright]
-typeCheckingMode = "standard"
+typeCheckingMode = "strict"
 include = ["services/*/src", "shared/src"]
 exclude = ["**/tests"]
 reportMissingTypeStubs = false
+reportUnknownParameterType = true
+reportUnknownArgumentType = true
+reportUnknownMemberType = true
+reportUnknownVariableType = true
+reportUnknownLambdaType = true
+reportMissingTypeArgument = true
+reportMissingParameterType = true
+reportUnannotatedClassAttribute = true
+reportImplicitStringConcatenation = true
+reportImplicitOverride = true
+reportInconsistentConstructor = true
+reportOverlappingOverload = true
+reportUnusedCallResult = true

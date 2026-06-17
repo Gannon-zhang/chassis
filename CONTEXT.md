@@ -23,14 +23,12 @@ A project or app created by a tenant within my-baas.
 
 ### Collection
 
-A container for documents, analogous to a table in relational databases
-or a collection in MongoDB.
+A container for documents, analogous to a table in relational databases or a collection in MongoDB.
 
 - Belongs to exactly one application (and transitively one tenant)
 - Has a name, description, and optional schema
 - Can have indexes for query performance
-- Documents in a collection may have different schemas (schemaless) or
-  conform to a defined schema (schema-on-write or schema-on-read)
+- Documents in a collection may have different schemas (schemaless) or conform to a defined schema (schema-on-write or schema-on-read)
 
 ### Document
 
@@ -63,8 +61,7 @@ A data structure that improves query performance on a collection.
 
 A request to filter documents in a collection.
 
-- Supports: equality, comparison (`$gt`, `$lt`, `$gte`, `$lte`),
-  logical (`$and`, `$or`), existence (`$exists`), pattern matching (`$regex`)
+- Supports: equality, comparison (`$gt`, `$lt`, `$gte`, `$lte`), logical (`$and`, `$or`), existence (`$exists`), pattern matching (`$regex`)
 - Supports: pagination (offset/limit), sorting, field projection
 - Results are always scoped to the tenant/application
 

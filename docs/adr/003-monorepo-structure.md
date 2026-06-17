@@ -6,9 +6,7 @@ Accepted
 
 ## Context
 
-Microservices need shared code (base models, common middleware, utilities).
-Using separate repositories per service would make sharing code cumbersome
-and would slow development.
+Microservices need shared code (base models, common middleware, utilities). Using separate repositories per service would make sharing code cumbersome and would slow development.
 
 ## Decision
 
@@ -21,11 +19,9 @@ We will use a monorepo with the following structure:
 ## Rationale
 
 1. **Single source of truth**: All code in one repository with one version.
-2. **Atomic changes**: A change that touches shared code and a service can
-   be in a single commit.
+2. **Atomic changes**: A change that touches shared code and a service can be in a single commit.
 3. **Simplified CI**: One CI pipeline covers everything.
-4. **Code sharing**: The shared library provides a controlled mechanism for
-   sharing code without cross-service imports.
+4. **Code sharing**: The shared library provides a controlled mechanism for sharing code without cross-service imports.
 
 ## Consequences
 
