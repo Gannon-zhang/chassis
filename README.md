@@ -38,12 +38,12 @@ app, the server process, and the database. Chassis plugs into it.
 |---------|--------|-------|-------------|
 | [chassis-core](chassis/packages/core/) | Implemented | 61 | Foundation — config, DI, exceptions, security |
 | [chassis-repo](chassis/packages/repo/) | Implemented | 50 | Typed generic CRUD repository |
-| [chassis-auth](chassis/packages/auth/) | Implemented | 35 | OAuth providers (Google built-in, Protocol-based) |
+| [chassis-auth](chassis/packages/auth/) | Implemented | 60 | OAuth (Google, WeChat, GitHub, Apple, Microsoft) + Phone/Email verification |
 | [chassis-cache](chassis/packages/cache/) | Implemented | 34 | @cached / @invalidates_on decorators, Redis |
 | [chassis-admin](chassis/packages/admin/) | Implemented | 9 | Mountable admin panel, table viewer, auth |
 | [chassis-storage](chassis/packages/storage/) | Implemented | 15 | File storage (Local + S3 backends) |
 
-**Total: 204 tests**
+**Total: 229 tests**
 
 ## Usage
 
@@ -53,7 +53,7 @@ app, the server process, and the database. Chassis plugs into it.
 dependencies = [
     "chassis-core",
     "chassis-repo",
-    "chassis-auth[wechat,google]",
+    "chassis-auth[wechat,google,github,apple,microsoft]",
     "chassis-cache[redis]",
     "chassis-admin",
     "chassis-storage",

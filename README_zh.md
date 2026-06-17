@@ -36,12 +36,12 @@ Chassis 以插件形式接入。
 |----|------|------|------|
 | [chassis-core](chassis/packages/core/) | 已实现 | 61 | 基础设施 — 配置、依赖注入、异常、安全中间件 |
 | [chassis-repo](chassis/packages/repo/) | 已实现 | 50 | 类型安全的泛型 CRUD Repository |
-| [chassis-auth](chassis/packages/auth/) | 已实现 | 35 | OAuth 认证（内置 Google，Protocol 驱动） |
+| [chassis-auth](chassis/packages/auth/) | 已实现 | 60 | OAuth（Google、微信、GitHub、Apple、Microsoft）+ 手机/邮箱验证码 |
 | [chassis-cache](chassis/packages/cache/) | 已实现 | 34 | @cached / @invalidates_on 装饰器，Redis 支持 |
 | [chassis-admin](chassis/packages/admin/) | 已实现 | 9 | 可挂载的管理后台，表浏览器，认证 |
 | [chassis-storage](chassis/packages/storage/) | 已实现 | 15 | 文件存储（本地 + S3 后端） |
 
-**总计：204 个测试**
+**总计：229 个测试**
 
 ## 使用方式
 
@@ -51,7 +51,7 @@ Chassis 以插件形式接入。
 dependencies = [
     "chassis-core",
     "chassis-repo",
-    "chassis-auth[wechat,google]",
+    "chassis-auth[wechat,google,github,apple,microsoft]",
     "chassis-cache[redis]",
     "chassis-admin",
     "chassis-storage",
