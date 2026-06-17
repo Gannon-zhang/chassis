@@ -1,166 +1,201 @@
-# my-baas Domain Language
+# Chassis Domain Language
 
 ## Core Concepts
 
-### Tenant
+### Chassis
 
-An organization or individual customer using the my-baas platform.
+The modular backend chassis itself — a collection of independently installable
+Python packages that provide non-business capabilities. Like a car chassis,
+it provides the frame, suspension, steering, and brakes. The business project
+provides the engine (business logic) and body (presentation).
 
-- Has a unique tenant ID
-- Has a name, contact information, subscription plan
-- Owns all resources created by their applications
-- Tenant isolation: a tenant can NEVER see another tenant's data
-- Identified via API key in request headers
+- Installed via `pip install chassis-core chassis-auth chassis-repo ...`
+- Never owns the application process
+- Each module is independently versioned
+- Business projects pick only what they need
 
-### Application
+### Business Project
 
-A project or app created by a tenant within my-baas.
+A FastAPI application that uses chassis packages. It:
 
-- Belongs to exactly one tenant
-- Has its own set of Collections, Documents, and configurations
-- Has a unique application ID (unique within the tenant)
-- Can have multiple API keys for different access levels
+- Creates its own `FastAPI` app instance
+- Calls `setup_*()` functions from chassis modules
+- Implements chassis Protocols for custom behavior
+- Owns its database schema and migrations
+- Contains only business logic — non-business concerns are delegated to chassis
 
-### Collection
+### Module
 
-A container for documents, analogous to a table in relational databases or a collection in MongoDB.
+An independently installable chassis package (`chassis-core`, `chassis-auth`,
+etc.). Each module:
 
-- Belongs to exactly one application (and transitively one tenant)
-- Has a name, description, and optional schema
-- Can have indexes for query performance
-- Documents in a collection may have different schemas (schemaless) or conform to a defined schema (schema-on-write or schema-on-read)
+- Has its own `pyproject.toml` with explicit dependencies
+- Provides `setup_*()` functions that configure FastAPI middleware/routes
+- Exposes Protocols for business projects to implement
+- Owns a single bounded context
+- Must not have circular dependencies with other chassis modules
 
-### Document
+### Protocol
 
-A JSON-like record stored in a collection.
+A Python `Protocol` class defined by a chassis module that business projects
+implement. Protocols define the contract between chassis and business code.
 
-- Belongs to exactly one collection
-- Has a unique document ID (UUID)
-- Contains arbitrary key-value data (must be JSON-serializable)
-- Has system fields: `id`, `created_at`, `updated_at`, `tenant_id`
-- User-defined fields are stored alongside system fields
+```python
+class AuthProvider(Protocol):
+    async def authenticate(self, credential: Credential) -> User | None: ...
+```
 
-### Schema
+The chassis provides a default implementation. The business project can
+override it by providing a class that satisfies the same Protocol.
 
-An optional definition of the expected structure of documents in a collection.
+### Setup Function
 
-- Defines field names, types, and validation rules
-- Can be strict (reject non-conforming documents) or permissive (warn only)
-- Supports: string, number, boolean, object, array, null
-- Does NOT include document-level relationships (no foreign keys)
+A function that configures a chassis capability on a FastAPI app:
 
-### Index
+```python
+from chassis_core import setup_security
+from chassis_auth import setup_auth
+from chassis_cache import setup_cache
 
-A data structure that improves query performance on a collection.
+app = FastAPI()
+setup_security(app, cors_origins=["https://myapp.com"])
+setup_auth(app, providers=[WeChatProvider()])
+setup_cache(app, redis_url="redis://localhost:6379/0")
+```
 
-- Defined on one or more document fields
-- Can be unique (enforces uniqueness of the indexed field combination)
-- Types: single-field, compound, unique
+Setup functions register middleware, mount routers, configure dependency
+injection, and validate configuration. They are idempotent — calling twice
+with the same config is safe.
 
-### Query
+## Module Catalog
 
-A request to filter documents in a collection.
+### chassis-core
 
-- Supports: equality, comparison (`$gt`, `$lt`, `$gte`, `$lte`), logical (`$and`, `$or`), existence (`$exists`), pattern matching (`$regex`)
-- Supports: pagination (offset/limit), sorting, field projection
-- Results are always scoped to the tenant/application
+The required foundation. Every chassis-based project depends on it.
 
-## Service Definitions
+- **Provides**: `ChassisConfig`, `ChassisException`, `setup_security()`,
+  dependency injection base classes
+- **Dependencies**: fastapi, pydantic
+- **Protocols**: None (pure foundation)
 
-### Gateway Service
+### chassis-repo
 
-The public-facing entry point for all client requests.
+Generic repository layer for SQLAlchemy models.
 
-- **Responsibility**: Authentication, routing, rate limiting, request logging
-- **Exposes**: Entire public API surface
-- **Depends on**: All internal services
-- **Does NOT**: Contain business logic, store data
+- **Provides**: `BaseRepository[T]`, `SessionDep`, `QueryFilter`, `Pagination`
+- **Dependencies**: chassis-core, sqlalchemy
+- **Protocols**: None (generic CRUD, business extends via inheritance)
 
-### Database Service
+### chassis-auth
 
-The core data storage capability.
+Authentication and authorization.
 
-- **Responsibility**: Collection management, document CRUD, querying, indexing
-- **Exposes**: RESTful API for collections and documents
-- **Depends on**: Nothing (has its own storage backend)
-- **Does NOT**: Handle authentication, manage users
+- **Provides**: `setup_auth()`, `AuthProvider` Protocol, OAuth flow handlers
+- **Dependencies**: chassis-core
+- **Protocols**: `AuthProvider` — business implements for WeChat, Google, etc.
+- **Built-in providers**: Google, GitHub (extensible)
 
-### Future Services (Not Yet Implemented)
+### chassis-cache
 
-- **Auth Service**: User management, API keys, OAuth, sessions
-- **Storage Service**: File upload/download, CDN integration
-- **Functions Service**: Serverless function execution
-- **Webhook Service**: Event-driven HTTP callbacks
-- **Queue Service**: Async task management
-- **Analytics Service**: Usage tracking, metrics
+Caching abstraction with automatic invalidation.
+
+- **Provides**: `setup_cache()`, `CacheBackend` Protocol, `@cached` decorator,
+  `@invalidates_on` decorator
+- **Dependencies**: chassis-core
+- **Protocols**: `CacheBackend` — business can provide custom backend
+- **Built-in backends**: Redis, InMemory
+
+### chassis-admin
+
+Auto-generated admin panel for viewing and editing data.
+
+- **Provides**: `create_admin_app()`, mountable sub-application
+- **Dependencies**: chassis-core, chassis-repo
+- **Protocols**: `AdminAuthProvider` — business implements admin authentication
+
+### chassis-security
+
+Security middleware and input sanitization.
+
+- **Provides**: `setup_security()`, CORS, CSP, HSTS, CSRF, rate limiting
+- **Dependencies**: chassis-core
+- **Protocols**: None (configured via `setup_security()` options)
+
+### chassis-storage
+
+File storage abstraction.
+
+- **Provides**: `StorageBackend` Protocol, local and S3 backends
+- **Dependencies**: chassis-core
+- **Protocols**: `StorageBackend` — business can provide custom backend
+
+## Dependency Graph
+
+```
+chassis-core          (foundation: config, DI, exceptions)
+  ├── chassis-repo    (generic CRUD, requires core)
+  ├── chassis-auth    (OAuth providers, requires core)
+  ├── chassis-cache   (caching, requires core)
+  ├── chassis-security (middleware, requires core)
+  ├── chassis-storage (file storage, requires core)
+  └── chassis-admin   (admin panel, requires core + repo)
+```
+
+No circular dependencies. Each module depends only on `chassis-core` (plus
+`chassis-repo` for admin).
 
 ## API Terminology
 
-### RESTful Conventions
+### Business Project Structure
 
-- Base URL: `https://api.my-baas.dev/v1`
-- Collection resources: plural nouns (`/collections`, `/documents`)
-- Document resources: plural noun with ID (`/collections/{id}`, `/documents/{id}`)
-- Nested resources: `/applications/{app_id}/collections/{coll_id}/documents`
-- Create: `POST /resource`
-- Read (list): `GET /resource`
-- Read (single): `GET /resource/{id}`
-- Update (full): `PUT /resource/{id}`
-- Update (partial): `PATCH /resource/{id}`
-- Delete: `DELETE /resource/{id}`
-- Query: `POST /resource/query`
-
-### Common Request/Response Patterns
-
-All responses wrap data in a standard envelope:
-
-```json
-{
-  "data": { "..." },
-  "meta": { "page": 1, "per_page": 20, "total": 100 }
-}
-```
-
-Error responses:
-
-```json
-{
-  "error": {
-    "code": "COLLECTION_NOT_FOUND",
-    "message": "Collection with ID 'abc' not found",
-    "details": { "collection_id": "abc" }
-  }
-}
-```
-
-- Pagination: `?page=1&per_page=20` (1-indexed, capped at 100)
-- Sorting: `?sort=field_name:asc` or `?sort=field_name:desc`
-- Field selection: `?fields=id,name,created_at`
-
-### Authentication
-
-- API key passed in header: `X-API-Key: <key>`
-- Gateway validates key and injects tenant_id and app_id into downstream requests
-- Internal services trust the `X-Tenant-ID` and `X-App-ID` headers from the gateway
-
-## Relationship Map
+A typical business project:
 
 ```
-Tenant (1) ----< (N) Application
-Application (1) ----< (N) Collection
-Collection (1) ----< (N) Document
-Collection (1) ----< (N) Index
-Index (1) ----< (N) IndexedField
+my-business/
+├── pyproject.toml
+│   dependencies = [
+│       "chassis-core",
+│       "chassis-repo",
+│       "chassis-auth[wechat]",
+│   ]
+├── src/
+│   ├── models.py          # SQLAlchemy models
+│   ├── routes/
+│   │   ├── orders.py      # Business routes
+│   │   └── products.py
+│   ├── providers/
+│   │   └── wechat.py      # Implements AuthProvider Protocol
+│   └── main.py
+└── tests/
+```
 
-Query is a transient operation on a Collection
-Schema is an optional constraint on a Collection
+### main.py pattern
+
+```python
+from fastapi import FastAPI
+from chassis_core.app import setup_security
+from chassis_repo.session import setup_repo, SessionDep
+from chassis_auth.manager import setup_auth
+
+from .providers.wechat import WeChatProvider
+from .routes import orders, products
+
+app = FastAPI()
+
+# Chassis: non-business setup
+setup_security(app, cors_origins=["https://shop.example.com"])
+setup_repo(app, database_url="postgresql://localhost/shop")
+setup_auth(app, providers=[WeChatProvider()])
+
+# Business: routes
+app.include_router(orders.router)
+app.include_router(products.router)
 ```
 
 ## Important Terminology Notes
 
-- "Create a document" not "insert a document"
-- "Collection" not "table" (though they are analogous)
-- "Tenant" not "customer" or "organization" in code
-- "Capability" refers to a complete BaaS feature (not a service)
-- "Service" refers to the microservice that implements a capability
-- Never use "model" ambiguously — clarify "Pydantic model" vs "data model" vs "ML model"
+- "Chassis" not "framework" or "platform" — it's a library chassis
+- "Module" not "service" — each chassis-* is a Python package, not a deployable
+- "Business project" not "tenant" or "application" — there is no platform
+- "Protocol" for contracts, "ABC" for base classes with shared logic
+- "Setup function" not "installer" or "initializer"

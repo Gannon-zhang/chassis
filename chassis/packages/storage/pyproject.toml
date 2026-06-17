@@ -1,0 +1,15 @@
+[project]
+name = "chassis-storage"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "File storage abstraction — local, S3, GCS backends"
+dependencies = [
+    "chassis-core",
+]
+
+[tool.uv.sources]
+chassis-core = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"

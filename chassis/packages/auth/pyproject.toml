@@ -1,0 +1,15 @@
+[project]
+name = "chassis-auth"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Authentication and authorization — OAuth providers, JWT, sessions"
+dependencies = [
+    "chassis-core",
+]
+
+[tool.uv.sources]
+chassis-core = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"

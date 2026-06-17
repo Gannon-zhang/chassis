@@ -29,3 +29,9 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Package manager
+uv.lock
+
+# OpenSpec
+node_modules/

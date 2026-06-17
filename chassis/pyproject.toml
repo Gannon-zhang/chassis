@@ -1,0 +1,54 @@
+[project]
+name = "chassis"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+chassis-core = { workspace = true }
+chassis-repo = { workspace = true }
+chassis-auth = { workspace = true }
+chassis-cache = { workspace = true }
+chassis-admin = { workspace = true }
+chassis-security = { workspace = true }
+chassis-storage = { workspace = true }
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["packages/*/tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "ARG", "RET"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG001", "S101"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+include = ["packages/*/src"]
+exclude = ["**/tests"]
+reportMissingTypeStubs = false
+reportUnknownParameterType = true
+reportUnknownArgumentType = true
+reportUnknownMemberType = true
+reportUnknownVariableType = true
+reportUnknownLambdaType = true
+reportMissingTypeArgument = true
+reportMissingParameterType = true
+reportUnannotatedClassAttribute = true
+reportImplicitStringConcatenation = true
+reportImplicitOverride = true
+reportInconsistentConstructor = true
+reportOverlappingOverload = true
+reportUnusedCallResult = true

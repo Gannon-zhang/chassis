@@ -2,12 +2,11 @@
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| [001](001-microservices-architecture.md) | Microservices Architecture | Accepted |
-| [002](002-strict-tdd.md) | SDD + DDD + TDD Development Methodology | Accepted |
-| [003](003-monorepo-structure.md) | Monorepo Structure with Shared Library | Accepted |
-| [004](004-first-capability-database.md) | Database Service as First Capability | Accepted |
-| [005](005-rest-inter-service-communication.md) | REST/HTTP for Inter-Service Communication | Accepted |
-| [006](006-sqlite-development-postgresql-production.md) | SQLite for Development, PostgreSQL for Production | Accepted |
+| [001](001-chassis-architecture.md) | Chassis Architecture — Library, Not Service | Accepted |
+| [002](002-sdd-ddd-tdd.md) | SDD + DDD + TDD Development Methodology | Accepted |
+| [003](003-modular-package-design.md) | Modular Package Design | Accepted |
+| [004](004-library-not-service.md) | Library Mode — Business Owns the Application | Accepted |
+| [005](005-repo-pattern.md) | Generic Repository Pattern | Accepted |
+| [006](006-real-infrastructure-testing.md) | Real Infrastructure Testing (No Mocks) | Accepted |
 | [007](007-absolute-strong-typing.md) | Absolute Strong Typing | Accepted |
 | [008](008-openspec-for-specifications.md) | OpenSpec CLI for Specifications | Accepted |
-| [009](009-real-infrastructure-testing.md) | Real Infrastructure Testing (No Mocks) | Accepted |

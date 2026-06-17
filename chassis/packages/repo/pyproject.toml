@@ -1,0 +1,17 @@
+[project]
+name = "chassis-repo"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Generic repository layer — typed CRUD, query filters, pagination"
+dependencies = [
+    "chassis-core",
+    "sqlalchemy[asyncio]>=2.0,<3.0",
+    "pydantic>=2.0,<3.0",
+]
+
+[tool.uv.sources]
+chassis-core = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"

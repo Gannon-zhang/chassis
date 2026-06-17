@@ -1,32 +1,31 @@
-.PHONY: install test lint format typecheck clean up down
+.PHONY: install test lint format format-fix typecheck clean
 
 install:
-	pip install -e shared/src
-	pip install -e services/database
-	pip install -e services/gateway
+	uv pip install -e chassis/packages/core
+	uv pip install -e chassis/packages/repo
+	uv pip install -e chassis/packages/auth
+	uv pip install -e chassis/packages/cache
+	uv pip install -e chassis/packages/admin
+	uv pip install -e chassis/packages/security
+	uv pip install -e chassis/packages/storage
 
 test:
-	pytest -v --tb=short
+	cd chassis && pytest -v --tb=short
 
 lint:
-	ruff check .
+	cd chassis && ruff check .
 
 format:
-	ruff format . --check
+	cd chassis && ruff format . --check
 
 format-fix:
-	ruff format .
+	cd chassis && ruff format .
 
 typecheck:
-	pyright
+	cd chassis && pyright
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
 	find . -type d -name "*.egg-info" -exec rm -rf {} +
-
-up:
-	docker compose up --build
-
-down:
-	docker compose down
+	find . -type d -name ".ruff_cache" -exec rm -rf {} +
