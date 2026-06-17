@@ -41,9 +41,9 @@ app, the server process, and the database. Chassis plugs into it.
 | [chassis-auth](chassis/packages/auth/) | Implemented | 74 | OAuth + SMS (Aliyun/Tencent/Twilio) + Email (SMTP/SendGrid) |
 | [chassis-cache](chassis/packages/cache/) | Implemented | 34 | @cached / @invalidates_on decorators, Redis |
 | [chassis-admin](chassis/packages/admin/) | Implemented | 9 | Mountable admin panel, table viewer, auth |
-| [chassis-storage](chassis/packages/storage/) | Implemented | 15 | File storage (Local + S3 backends) |
+| [chassis-storage](chassis/packages/storage/) | Implemented | 26 | File storage (Local + S3 compatible: AWS, MinIO, etc.) |
 
-**Total: 243 tests**
+**Total: 254 tests**
 
 ## Usage
 
