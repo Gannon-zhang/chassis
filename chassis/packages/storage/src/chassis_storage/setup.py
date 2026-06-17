@@ -1,25 +1,37 @@
 from __future__ import annotations
 
+import os
+
 from chassis_core.config import ChassisConfig
 
 from chassis_storage.backends.local import LocalBackend
+from chassis_storage.backends.s3 import S3Backend
 from chassis_storage.protocols import StorageBackend
 
 
-def setup_storage(config: ChassisConfig | None = None) -> StorageBackend:
+def setup_storage(_config: ChassisConfig | None = None) -> StorageBackend:
     """Create a StorageBackend from configuration.
 
-    Returns LocalBackend by default. Future: returns S3Backend
-    when S3 configuration is present in ChassisConfig.
+    Returns S3Backend if CHASSIS_S3_BUCKET is configured, otherwise
+    returns LocalBackend.
 
-    Args:
-        config: ChassisConfig. If None, reads from environment.
+    S3 config is read from environment:
+        CHASSIS_S3_BUCKET (required for S3)
+        CHASSIS_S3_REGION (default: us-east-1)
+        CHASSIS_S3_PREFIX (default: "")
+        CHASSIS_S3_ENDPOINT_URL (optional, for MinIO etc.)
+        AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (standard AWS env vars)
 
     Returns:
         A StorageBackend instance.
     """
-    if config is None:
-        config = ChassisConfig()
+    s3_bucket: str | None = os.environ.get("CHASSIS_S3_BUCKET")
+    if s3_bucket:
+        return S3Backend(
+            bucket=s3_bucket,
+            region=os.environ.get("CHASSIS_S3_REGION", "us-east-1"),
+            prefix=os.environ.get("CHASSIS_S3_PREFIX", ""),
+            endpoint_url=os.environ.get("CHASSIS_S3_ENDPOINT_URL"),
+        )
 
-    # Default to local filesystem storage
     return LocalBackend(base_dir="./chassis_storage")
