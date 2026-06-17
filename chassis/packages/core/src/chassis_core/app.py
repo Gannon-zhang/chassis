@@ -99,7 +99,8 @@ class _RateLimitMiddleware(BaseHTTPMiddleware):
         self._window_seconds: int = config.window_seconds
         self._store: defaultdict[str, list[float]] = defaultdict(list)
 
-    def _get_client_ip(self, request: Request) -> str:
+    @staticmethod
+    def _get_client_ip(request: Request) -> str:
         forwarded: str | None = request.headers.get("X-Forwarded-For")
         if forwarded:
             return forwarded.split(",")[0].strip()
