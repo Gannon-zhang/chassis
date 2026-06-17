@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin - {{ model_name }} Detail</title></head>
+<body style="font-family:system-ui;max-width:800px;margin:40px auto;padding:20px">
+<h1>{{ model_name }}: {{ record_id }}</h1>
+<p><a href="/{{ model_name }}/">Back to list</a> | <a href="/">Dashboard</a></p>
+<table style="width:100%;border-collapse:collapse">
+<thead><tr style="background:#f0f0f0">
+  <th style="text-align:left;padding:8px;border:1px solid #ddd;width:200px">Field</th>
+  <th style="text-align:left;padding:8px;border:1px solid #ddd">Value</th>
+</tr></thead>
+<tbody>
+{% for field, value in fields.items() %}
+<tr>
+  <td style="padding:8px;border:1px solid #ddd;font-weight:bold">{{ field }}</td>
+  <td style="padding:8px;border:1px solid #ddd">{{ value }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</body>
+</html>

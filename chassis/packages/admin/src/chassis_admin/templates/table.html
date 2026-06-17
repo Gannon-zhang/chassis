@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin - {{ model_name }}</title></head>
+<body style="font-family:system-ui;max-width:1000px;margin:40px auto;padding:20px">
+<h1>{{ model_name }}</h1>
+<p><a href="/">Dashboard</a> | <a href="/logout">Logout</a></p>
+<table style="width:100%;border-collapse:collapse">
+<thead><tr style="background:#f0f0f0">
+{% for col in columns %}
+  <th style="text-align:left;padding:8px;border:1px solid #ddd">{{ col }}</th>
+{% endfor %}
+</tr></thead>
+<tbody>
+{% for row in rows %}
+<tr>
+{% for col in columns %}
+  <td style="padding:8px;border:1px solid #ddd">
+    {% if loop.first %}<a href="/{{ model_name }}/{{ row[col] }}/">{% endif %}
+    {{ row[col] | truncate(100) }}
+    {% if loop.first %}</a>{% endif %}
+  </td>
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p>
+{% if page > 1 %}<a href="?page={{ page - 1 }}">Prev</a>{% endif %}
+Page {{ page }} of {{ total_pages }}
+{% if page < total_pages %}<a href="?page={{ page + 1 }}">Next</a>{% endif %}
+</p>
+</body>
+</html>

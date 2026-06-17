@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin Dashboard</title></head>
+<body style="font-family:system-ui;max-width:800px;margin:40px auto;padding:20px">
+<h1>Chassis Admin</h1>
+<p><a href="/logout">Logout</a></p>
+<h2>Models</h2>
+<table style="width:100%;border-collapse:collapse">
+<thead><tr style="background:#f0f0f0">
+  <th style="text-align:left;padding:8px;border:1px solid #ddd">Model</th>
+  <th style="text-align:right;padding:8px;border:1px solid #ddd">Records</th>
+</tr></thead>
+<tbody>
+{% for model in models %}
+<tr>
+  <td style="padding:8px;border:1px solid #ddd">
+    <a href="/{{ model.name }}/">{{ model.name }}</a>
+  </td>
+  <td style="text-align:right;padding:8px;border:1px solid #ddd">{{ model.count }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</body>
+</html>
