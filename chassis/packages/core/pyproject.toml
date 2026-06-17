@@ -6,7 +6,11 @@ description = "Core engine for Chassis — DI, configuration, exception hierarch
 dependencies = [
     "fastapi>=0.115.0,<0.116",
     "pydantic>=2.0,<3.0",
+    "pydantic-settings>=2.0,<3.0",
 ]
+
+[project.optional-dependencies]
+redis = ["redis>=5.0,<6.0"]
 
 [build-system]
 requires = ["setuptools>=75"]
