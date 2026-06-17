@@ -1,0 +1,13 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY services/gateway/pyproject.toml /app/services/gateway/
+COPY shared/src /app/shared/src
+
+RUN pip install -e /app/shared/src
+RUN pip install -e /app/services/gateway
+
+COPY services/gateway/src /app/services/gateway/src
+
+CMD ["uvicorn", "services.gateway.src.main:app", "--host", "0.0.0.0", "--port", "8000"]
