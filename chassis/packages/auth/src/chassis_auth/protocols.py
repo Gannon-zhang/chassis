@@ -33,3 +33,24 @@ class AuthProvider(Protocol):
     async def get_user_info(self, access_token: str) -> UserInfo:
         """Retrieve provider-agnostic user profile."""
         ...
+
+
+class VerificationCodeProvider(Protocol):
+    """Protocol for phone/email verification code authentication.
+
+    Business projects implement this to send verification codes via
+    SMS (Twilio, Aliyun) or email (SMTP, SendGrid). Chassis handles
+    code generation, TTL, and rate limiting.
+    """
+
+    async def send_code(self, target: str) -> str:
+        """Send a verification code to phone/email. Returns a send_id."""
+        ...
+
+    async def verify_code(self, send_id: str, code: str) -> bool:
+        """Verify a code against the stored value. Returns True if valid."""
+        ...
+
+    async def get_or_create_user(self, target: str) -> UserInfo:
+        """Get or create a user by phone/email. Returns user profile."""
+        ...

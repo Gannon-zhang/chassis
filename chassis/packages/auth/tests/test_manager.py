@@ -60,7 +60,10 @@ class TestAuthManagerState:
 
     def test_state_token_tampered(self, manager: AuthManager) -> None:
         token: str = manager.create_state("fake")
-        tampered: str = token[:-1] + ("A" if token[-1] != "A" else "B")
+        # Flip a character in the middle of the token
+        mid: int = len(token) // 2
+        flipped_char: str = "X" if token[mid] != "X" else "Y"
+        tampered: str = token[:mid] + flipped_char + token[mid + 1 :]
         assert manager.validate_state(tampered, "fake") is None
 
     def test_state_token_empty_string(self, manager: AuthManager) -> None:
