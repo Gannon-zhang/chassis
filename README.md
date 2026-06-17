@@ -32,15 +32,16 @@ app, the server process, and the database. Chassis plugs into it.
 
 ## Packages
 
-| Package | Status | Description |
-|---------|--------|-------------|
-| [chassis-core](chassis/packages/core/) | Planned | Foundation — config, DI, exceptions |
-| [chassis-repo](chassis/packages/repo/) | Planned | Typed generic CRUD repository |
-| [chassis-auth](chassis/packages/auth/) | Planned | OAuth providers (WeChat, Google, ...) |
-| [chassis-cache](chassis/packages/cache/) | Planned | Redis caching with auto-invalidation |
-| [chassis-admin](chassis/packages/admin/) | Planned | Auto-generated admin panel |
-| [chassis-security](chassis/packages/security/) | Planned | CORS, CSP, CSRF, rate limiting |
-| [chassis-storage](chassis/packages/storage/) | Planned | File storage (local, S3) |
+| Package | Status | Tests | Description |
+|---------|--------|-------|-------------|
+| [chassis-core](chassis/packages/core/) | Implemented | 61 | Foundation — config, DI, exceptions, security |
+| [chassis-repo](chassis/packages/repo/) | Implemented | 50 | Typed generic CRUD repository |
+| [chassis-auth](chassis/packages/auth/) | Implemented | 35 | OAuth providers (Google built-in, Protocol-based) |
+| [chassis-cache](chassis/packages/cache/) | Implemented | 34 | @cached / @invalidates_on decorators, Redis |
+| [chassis-admin](chassis/packages/admin/) | Implemented | 9 | Mountable admin panel, table viewer, auth |
+| [chassis-storage](chassis/packages/storage/) | Implemented | 15 | File storage (Local + S3 backends) |
+
+**Total: 204 tests**
 
 ## Usage
 
@@ -50,8 +51,10 @@ app, the server process, and the database. Chassis plugs into it.
 dependencies = [
     "chassis-core",
     "chassis-repo",
-    "chassis-auth[wechat]",
+    "chassis-auth[wechat,google]",
     "chassis-cache[redis]",
+    "chassis-admin",
+    "chassis-storage",
 ]
 ```
 
@@ -61,20 +64,38 @@ from fastapi import FastAPI
 from chassis_core.app import setup_security
 from chassis_repo.session import setup_repo, SessionDep
 from chassis_auth.manager import setup_auth
+from chassis_cache.decorators import cached, invalidates_on
+from chassis_cache.setup import setup_cache
+from chassis_admin.app import create_admin_app, AdminAuthConfig
+from chassis_storage.setup import setup_storage
 
 from .providers import WeChatProvider
 from .routes import orders, products
 
 app = FastAPI()
-setup_security(app)
-setup_repo(app, database_url="postgresql://localhost/mydb")
+setup_security(app, cors_origins=["https://shop.example.com"])
+setup_repo(database_url="postgresql://localhost/mydb")
 setup_auth(app, providers=[WeChatProvider()])
+
+cache = setup_cache()  # Redis if configured, else InMemory
+storage = setup_storage()  # Local or S3
+
+admin_app = create_admin_app(
+    models={"orders": Order, "products": Product},
+    auth=AdminAuthConfig(username="admin", password="..."),
+)
+app.mount("/admin", admin_app)
 app.include_router(orders.router)
 
-# Your route uses chassis-provided dependencies
 @orders.router.get("/orders")
+@cached(ttl=60, namespace="orders", manager=cache)
 async def list_orders(db: SessionDep):
     return await db.execute(select(Order))
+
+@orders.router.put("/orders/{id}")
+@invalidates_on(namespace="orders", manager=cache, key="orders:{id}")
+async def update_order(id: str, data: dict, db: SessionDep):
+    ...
 ```
 
 ## Philosophy
