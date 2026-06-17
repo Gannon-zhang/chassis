@@ -1,5 +1,7 @@
 # Chassis
 
+[中文文档](README_zh.md)
+
 A modular backend chassis for Python. Provides all the non-business
 capabilities your FastAPI project needs — auth, caching, repository layer,
 admin panel, security, file storage — as independently installable packages.
