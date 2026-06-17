@@ -153,15 +153,20 @@ This project follows a three-layered development methodology:
 
 - **Framework**: pytest + pytest-asyncio
 - **Test location**: `<service>/tests/`, mirroring the source tree.
-- **Fixtures**: Use `conftest.py` for shared fixtures. Prefer `factory` pattern
-  over `conftest` for test data creation.
-- **Mocking**: Mock at the I/O boundary (storage interface, HTTP client).
-  Never mock internal functions or domain objects.
-- **Determinism**: No tests depend on network availability. External services
-  are always mocked.
+- **Infrastructure**: Tests MUST use real infrastructure — real SQLite database,
+  real Redis instance. NEVER mock databases, caches, or message queues.
+  See ADR-009.
+- **Per-test cleanup**: After each test, truncate all tables and flush Redis
+  (`FLUSHDB`). Each test sets up its own data. No data leaks between tests.
+  Use `autouse=True` fixtures for automatic cleanup.
+- **What we DO mock**: External HTTP APIs (third-party services), SMTP servers.
+- **What we NEVER mock**: Databases, Redis, message queues, internal services.
+- **Fixtures**: Use `conftest.py` for shared infrastructure fixtures (db engine,
+  Redis client). Use `factory` pattern for test data creation.
 - **Coverage target**: Minimum 90% line coverage for services.
 - **Naming**: `test_<module>_<scenario>.py` or `test_<behavior>.py`.
-- **Test data**: Use factories or builders, never real data.
+- **Test data**: Use factories or builders. Test data should be minimal and
+  clearly related to the scenario being tested.
 
 ### Dependencies
 
@@ -172,27 +177,44 @@ This project follows a three-layered development methodology:
 
 ## Spec System (OpenSpec)
 
-Specs are the project's single source of truth. They live in `docs/specs/`.
+Specs are the project's single source of truth. They are managed by the
+OpenSpec CLI (`@fission-ai/openspec`) and live in the `openspec/` directory.
+
+### OpenSpec CLI
+
+- `openspec validate --all` — validate all specs and changes
+- `openspec validate --strict` — treat warnings as errors
+- `openspec list` — list active changes
+- `openspec show <name>` — display a specific change
+- `openspec archive <name>` — archive completed spec, merge into `specs/`
+
+### Claude Code Integration
+
+- `/opsx:propose "<idea>"` — create a new proposal (proposal, specs, design, tasks)
+- `/opsx:apply` — apply a change (TDD implementation)
+- `/opsx:archive` — archive a completed change
 
 ### Spec Lifecycle
 
-1. **Draft**: Spec is written and under review.
-2. **Approved**: Spec is reviewed and approved.
-3. **Implemented**: All acceptance criteria have passing tests.
-4. **Archived**: Spec is superseded by a newer version.
+1. **Proposed**: `/opsx:propose` creates proposal + spec delta + design + tasks.
+2. **Validated**: `openspec validate` passes with no errors.
+3. **Approved**: User reviews and approves the proposal.
+4. **Implemented**: All acceptance criteria have passing tests.
+5. **Archived**: `openspec archive` merges spec deltas into `specs/`, cleans up change directory.
 
-### Spec Structure
+### Directory Structure (managed by OpenSpec CLI)
 
 ```
-docs/specs/
-├── index.md              # Spec index with status table
-├── template.md           # Spec template
-├── database-service/     # Specs for database service capability
-│   ├── v1-collections.md
-│   ├── v1-documents.md
-│   └── v1-query.md
-└── gateway/              # Specs for gateway capability
-    └── v1-routing.md
+openspec/
+├── specs/              # Current system behavior (the "what is")
+│   ├── database/
+│   └── gateway/
+└── changes/            # Active proposals (the "what will change")
+    └── add-document-query/
+        ├── proposal.md
+        ├── specs.md
+        ├── design.md
+        └── tasks.md
 ```
 
 ## Workflow
