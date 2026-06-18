@@ -22,7 +22,7 @@ def setup_cache(config: ChassisConfig | None = None) -> CacheManager:
     if config is None:
         config = ChassisConfig()
 
-    if config.redis_url is not None:
+    if config.redis_url:
         backend: RedisBackend = RedisBackend(redis_url=config.redis_url)
         return CacheManager(backend)
 

@@ -5,7 +5,6 @@ import os
 from chassis_core.config import ChassisConfig
 
 from chassis_storage.backends.local import LocalBackend
-from chassis_storage.backends.s3 import S3Backend
 from chassis_storage.protocols import StorageBackend
 
 
@@ -27,6 +26,8 @@ def setup_storage(_config: ChassisConfig | None = None) -> StorageBackend:
     """
     s3_bucket: str | None = os.environ.get("CHASSIS_S3_BUCKET")
     if s3_bucket:
+        from chassis_storage.backends.s3 import S3Backend
+
         return S3Backend(
             bucket=s3_bucket,
             region=os.environ.get("CHASSIS_S3_REGION", "us-east-1"),
