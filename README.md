@@ -38,12 +38,12 @@ app, the server process, and the database. Chassis plugs into it.
 |---------|--------|-------|-------------|
 | [chassis-core](chassis/packages/core/) | Implemented | 61 | Foundation — config, DI, exceptions, security |
 | [chassis-repo](chassis/packages/repo/) | Implemented | 50 | Typed generic CRUD repository |
-| [chassis-auth](chassis/packages/auth/) | Implemented | 74 | OAuth + SMS (Aliyun/Tencent/Twilio) + Email (SMTP/SendGrid) |
+| [chassis-auth](chassis/packages/auth/) | Implemented | 89 | OAuth + SMS (Aliyun/Tencent/Twilio) + Email (SMTP/SendGrid) + Mock |
 | [chassis-cache](chassis/packages/cache/) | Implemented | 34 | @cached / @invalidates_on decorators, Redis |
 | [chassis-admin](chassis/packages/admin/) | Implemented | 9 | Mountable admin panel, table viewer, auth |
 | [chassis-storage](chassis/packages/storage/) | Implemented | 26 | File storage (Local + S3 compatible: AWS, MinIO, etc.) |
 
-**Total: 254 tests**
+**Total: 269 tests**
 
 ## Usage
 
