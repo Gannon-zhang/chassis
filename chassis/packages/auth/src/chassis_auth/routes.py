@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from chassis_auth.manager import AuthManager
 from chassis_auth.models import AuthState, TokenPair, UserInfo
-from chassis_auth.verification import EmailCodeProvider, PhoneCodeProvider
+from chassis_auth.protocols import VerificationCodeProvider
 
 
 class _PhoneSendRequest(BaseModel):
@@ -35,8 +35,8 @@ def setup_auth(
     *,
     manager: AuthManager | None = None,
     on_auth_success: Callable[[UserInfo, TokenPair], Awaitable[JSONResponse]] | None = None,
-    phone_provider: PhoneCodeProvider | None = None,
-    email_provider: EmailCodeProvider | None = None,
+    phone_provider: VerificationCodeProvider | None = None,
+    email_provider: VerificationCodeProvider | None = None,
 ) -> None:
     """Register auth routes on a FastAPI app.
 
@@ -132,7 +132,7 @@ def _setup_oauth_routes(
 
 def _setup_phone_routes(
     app: FastAPI,
-    phone_provider: PhoneCodeProvider,
+    phone_provider: VerificationCodeProvider,
     on_auth_success: Callable[[UserInfo, TokenPair], Awaitable[JSONResponse]] | None,
 ) -> None:
     @app.post("/auth/phone/send")
@@ -166,7 +166,7 @@ def _setup_phone_routes(
 
 def _setup_email_routes(
     app: FastAPI,
-    email_provider: EmailCodeProvider,
+    email_provider: VerificationCodeProvider,
     on_auth_success: Callable[[UserInfo, TokenPair], Awaitable[JSONResponse]] | None,
 ) -> None:
     @app.post("/auth/email/send")

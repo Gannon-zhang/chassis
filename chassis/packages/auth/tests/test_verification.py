@@ -7,7 +7,12 @@ import pytest
 from chassis_auth.models import UserInfo
 from chassis_auth.protocols import VerificationCodeProvider
 from chassis_auth.routes import setup_auth
-from chassis_auth.verification import EmailCodeProvider, PhoneCodeProvider
+from chassis_auth.verification import (
+    EmailCodeProvider,
+    MockEmailCodeProvider,
+    MockPhoneCodeProvider,
+    PhoneCodeProvider,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -165,3 +170,135 @@ class TestVerificationRoutes:
         )
         # Invalid code should return 400
         assert verify_resp.status_code == 400  # type: ignore[union-attr]
+
+
+class TestMockPhoneCodeProvider:
+    @pytest.fixture
+    def provider(self) -> MockPhoneCodeProvider:
+        return MockPhoneCodeProvider()
+
+    @pytest.mark.asyncio
+    async def test_send_code_uses_fixed_code(self, provider: MockPhoneCodeProvider) -> None:
+        send_id: str = await provider.send_code("13800138000")
+        assert provider._codes[send_id] == "1234"
+
+    @pytest.mark.asyncio
+    async def test_verify_with_mock_code_succeeds(self, provider: MockPhoneCodeProvider) -> None:
+        send_id: str = await provider.send_code("13800138000")
+        result: bool = await provider.verify_code(send_id, "1234")
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_verify_with_wrong_code_fails(self, provider: MockPhoneCodeProvider) -> None:
+        send_id: str = await provider.send_code("13800138000")
+        result: bool = await provider.verify_code(send_id, "0000")
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_verify_nonexistent_send_id(self, provider: MockPhoneCodeProvider) -> None:
+        result: bool = await provider.verify_code("nonexistent", "1234")
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_custom_mock_code(self) -> None:
+        provider: MockPhoneCodeProvider = MockPhoneCodeProvider(mock_code="9999")
+        send_id: str = await provider.send_code("13800138000")
+        assert provider._codes[send_id] == "9999"
+        result: bool = await provider.verify_code(send_id, "9999")
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_send_code_returns_send_id(self, provider: MockPhoneCodeProvider) -> None:
+        send_id: str = await provider.send_code("13800138000")
+        assert send_id is not None
+        assert len(send_id) > 0
+
+    @pytest.mark.asyncio
+    async def test_get_or_create_user(self, provider: MockPhoneCodeProvider) -> None:
+        user: UserInfo = await provider.get_or_create_user("13800138000")
+        assert user.provider_id == "phone:13800138000"
+
+    @pytest.mark.asyncio
+    async def test_rate_limit_returns_same_send_id(self, provider: MockPhoneCodeProvider) -> None:
+        send_id1: str = await provider.send_code("13800138000")
+        send_id2: str = await provider.send_code("13800138000")
+        assert send_id1 == send_id2
+
+
+class TestMockEmailCodeProvider:
+    @pytest.fixture
+    def provider(self) -> MockEmailCodeProvider:
+        return MockEmailCodeProvider()
+
+    @pytest.mark.asyncio
+    async def test_send_code_uses_fixed_code(self, provider: MockEmailCodeProvider) -> None:
+        send_id: str = await provider.send_code("user@example.com")
+        assert provider._codes[send_id] == "1234"
+
+    @pytest.mark.asyncio
+    async def test_verify_with_mock_code_succeeds(self, provider: MockEmailCodeProvider) -> None:
+        send_id: str = await provider.send_code("user@example.com")
+        result: bool = await provider.verify_code(send_id, "1234")
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_verify_with_wrong_code_fails(self, provider: MockEmailCodeProvider) -> None:
+        send_id: str = await provider.send_code("user@example.com")
+        result: bool = await provider.verify_code(send_id, "0000")
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_custom_mock_code(self) -> None:
+        provider: MockEmailCodeProvider = MockEmailCodeProvider(mock_code="888888")
+        send_id: str = await provider.send_code("user@example.com")
+        assert provider._codes[send_id] == "888888"
+        result: bool = await provider.verify_code(send_id, "888888")
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_get_or_create_user(self, provider: MockEmailCodeProvider) -> None:
+        user: UserInfo = await provider.get_or_create_user("user@example.com")
+        assert user.provider_id == "email:user@example.com"
+        assert user.email == "user@example.com"
+
+
+class TestMockVerificationRoutes:
+    @pytest.fixture
+    def app(self) -> FastAPI:
+        app: FastAPI = FastAPI()
+
+        phone_provider: MockPhoneCodeProvider = MockPhoneCodeProvider()
+        email_provider: MockEmailCodeProvider = MockEmailCodeProvider()
+
+        setup_auth(app, phone_provider=phone_provider, email_provider=email_provider)
+        return app
+
+    @pytest.fixture
+    def client(self, app: FastAPI) -> TestClient:
+        return TestClient(app, raise_server_exceptions=False)
+
+    def test_phone_send_and_verify_with_mock_code(self, client: TestClient) -> None:
+        send_resp: object = client.post("/auth/phone/send", json={"phone": "13800138000"})
+        assert send_resp.status_code == 200  # type: ignore[union-attr]
+        send_id: str = send_resp.json()["send_id"]  # type: ignore[union-attr]
+
+        verify_resp: object = client.post(
+            "/auth/phone/verify",
+            json={"send_id": send_id, "code": "1234"},
+        )
+        assert verify_resp.status_code == 200  # type: ignore[union-attr]
+        body: dict[str, object] = verify_resp.json()  # type: ignore[union-attr]
+        assert body["user"]["provider_id"] == "phone:13800138000"  # type: ignore[index]
+
+    def test_email_send_and_verify_with_mock_code(self, client: TestClient) -> None:
+        send_resp: object = client.post("/auth/email/send", json={"email": "user@example.com"})
+        assert send_resp.status_code == 200  # type: ignore[union-attr]
+        send_id: str = send_resp.json()["send_id"]  # type: ignore[union-attr]
+
+        verify_resp: object = client.post(
+            "/auth/email/verify",
+            json={"send_id": send_id, "code": "1234"},
+        )
+        assert verify_resp.status_code == 200  # type: ignore[union-attr]
+        body: dict[str, object] = verify_resp.json()  # type: ignore[union-attr]
+        assert body["user"]["provider_id"] == "email:user@example.com"  # type: ignore[index]

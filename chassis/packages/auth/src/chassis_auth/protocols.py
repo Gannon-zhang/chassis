@@ -54,3 +54,7 @@ class VerificationCodeProvider(Protocol):
     async def get_or_create_user(self, target: str) -> UserInfo:
         """Get or create a user by phone/email. Returns user profile."""
         ...
+
+    def get_target(self, send_id: str) -> str:
+        """Get the target (phone/email) associated with a send_id."""
+        ...

@@ -128,3 +128,109 @@ class EmailCodeProvider(BaseCodeProvider):
             email=target,
             name=target.split("@")[0],
         )
+
+
+class MockPhoneCodeProvider(BaseCodeProvider):
+    """Mock phone verification provider for debugging.
+
+    Uses a fixed verification code (default ``"1234"``) and does not
+    send real SMS messages. Rate limiting and TTL still apply.
+
+    Args:
+        mock_code: Fixed verification code (default ``"1234"``).
+        code_ttl: Code validity in seconds (default 300).
+        rate_limit_seconds: Minimum seconds between sends (default 60).
+    """
+
+    def __init__(
+        self,
+        *,
+        mock_code: str = "1234",
+        code_ttl: int = 300,
+        rate_limit_seconds: int = 60,
+    ) -> None:
+        super().__init__(
+            code_ttl=code_ttl,
+            code_length=len(mock_code),
+            rate_limit_seconds=rate_limit_seconds,
+        )
+        self._mock_code: str = mock_code
+
+    async def _send(self, target: str, code: str) -> None:
+        pass  # No-op: no real SMS sent in mock mode
+
+    async def send_code(self, target: str) -> str:
+        now: float = time.monotonic()
+        last_sent: float | None = self._rate_limit.get(target)
+        if last_sent is not None and now - last_sent < self._rate_limit_seconds:
+            for sid, t in self._targets.items():
+                if t == target and self._expiry.get(sid, 0) > now:
+                    return sid
+
+        code: str = self._mock_code
+        send_id: str = secrets.token_urlsafe(16)
+
+        self._codes[send_id] = code
+        self._targets[send_id] = target
+        self._expiry[send_id] = now + self._code_ttl
+        self._rate_limit[target] = now
+
+        return send_id
+
+    async def get_or_create_user(self, target: str) -> UserInfo:
+        return UserInfo(provider_id=f"phone:{target}", name=target)
+
+
+class MockEmailCodeProvider(BaseCodeProvider):
+    """Mock email verification provider for debugging.
+
+    Uses a fixed verification code (default ``"1234"``) and does not
+    send real emails. Rate limiting and TTL still apply.
+
+    Args:
+        mock_code: Fixed verification code (default ``"1234"``).
+        code_ttl: Code validity in seconds (default 600).
+        rate_limit_seconds: Minimum seconds between sends (default 60).
+    """
+
+    def __init__(
+        self,
+        *,
+        mock_code: str = "1234",
+        code_ttl: int = 600,
+        rate_limit_seconds: int = 60,
+    ) -> None:
+        super().__init__(
+            code_ttl=code_ttl,
+            code_length=len(mock_code),
+            rate_limit_seconds=rate_limit_seconds,
+        )
+        self._mock_code: str = mock_code
+
+    async def _send(self, target: str, code: str) -> None:
+        pass  # No-op: no real email sent in mock mode
+
+    async def send_code(self, target: str) -> str:
+        now: float = time.monotonic()
+        last_sent: float | None = self._rate_limit.get(target)
+        if last_sent is not None and now - last_sent < self._rate_limit_seconds:
+            for sid, t in self._targets.items():
+                if t == target and self._expiry.get(sid, 0) > now:
+                    return sid
+
+        code: str = self._mock_code
+        send_id: str = secrets.token_urlsafe(16)
+
+        self._codes[send_id] = code
+        self._targets[send_id] = target
+        self._expiry[send_id] = now + self._code_ttl
+        self._rate_limit[target] = now
+
+        return send_id
+
+    async def get_or_create_user(self, target: str) -> UserInfo:
+        return UserInfo(
+            provider_id=f"email:{target}",
+            email=target,
+            name=target.split("@")[0],
+        )
