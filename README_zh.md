@@ -36,12 +36,12 @@ Chassis 以插件形式接入。
 |----|------|------|------|
 | [chassis-core](chassis/packages/core/) | 已实现 | 61 | 基础设施 — 配置、依赖注入、异常、安全中间件 |
 | [chassis-repo](chassis/packages/repo/) | 已实现 | 50 | 类型安全的泛型 CRUD Repository |
-| [chassis-auth](chassis/packages/auth/) | 已实现 | 74 | OAuth + 短信（阿里云/腾讯云/Twilio）+ 邮件（SMTP/SendGrid） |
+| [chassis-auth](chassis/packages/auth/) | 已实现 | 89 | OAuth + 短信（阿里云/腾讯云/Twilio）+ 邮件（SMTP/SendGrid）+ Mock |
 | [chassis-cache](chassis/packages/cache/) | 已实现 | 34 | @cached / @invalidates_on 装饰器，Redis 支持 |
 | [chassis-admin](chassis/packages/admin/) | 已实现 | 9 | 可挂载的管理后台，表浏览器，认证 |
 | [chassis-storage](chassis/packages/storage/) | 已实现 | 26 | 文件存储（本地 + S3 兼容：AWS、MinIO 等） |
 
-**总计：254 个测试**
+**总计：269 个测试**
 
 ## 使用方式
 
